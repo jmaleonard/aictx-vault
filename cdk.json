@@ -1,5 +1,6 @@
 {
   "app": "npx ts-node --prefer-ts-exts bin/vault.ts",
+  "versionReporting": false,
   "watch": {
     "include": ["**"],
     "exclude": ["README.md", "cdk*.json", "**/*.d.ts", "**/*.js", "node_modules", "test"]
