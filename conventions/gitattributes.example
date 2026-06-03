@@ -1,0 +1,17 @@
+# aictx encryption policy — copy into the ROOT of your chezmoi source repo.
+#
+# Files matching these patterns are encrypted client-side by git-crypt BEFORE
+# they are pushed to S3, so anyone with bucket read access sees only ciphertext.
+# Everything else (most CLAUDE.md-style context) is stored as plaintext — readable
+# by anyone with bucket access. That is an intentional default; opt files into
+# encryption here by sensitivity.
+
+encrypted_secrets/** filter=git-crypt diff=git-crypt
+**/*.env             filter=git-crypt diff=git-crypt
+**/*secret*          filter=git-crypt diff=git-crypt
+**/*credentials*     filter=git-crypt diff=git-crypt
+**/*.key             filter=git-crypt diff=git-crypt
+**/*.pem             filter=git-crypt diff=git-crypt
+
+# Verify what is actually encrypted before trusting it:
+#   git-crypt status -e        # lists encrypted files

@@ -1,0 +1,29 @@
+{
+  "name": "aictx-vault",
+  "version": "0.2.0",
+  "description": "Provision a secure, private, encrypted S3 vault for AI workspace context files. Built with CDK, distributed as a CloudFormation template.",
+  "bin": {
+    "aictx-vault": "bin/vault.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w",
+    "test": "jest",
+    "synth": "cdk synth --no-staging",
+    "synth:template": "cdk synth --no-staging > cloudformation/vault.template.json",
+    "deploy": "cdk deploy"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.12",
+    "@types/node": "^22.5.0",
+    "aws-cdk": "^2.150.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.5.4"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.150.0",
+    "constructs": "^10.3.0"
+  }
+}

@@ -1,0 +1,77 @@
+version: 2.1
+
+# CI for aictx — AI Context Vault.
+# Org: github/jmaleonard  (https://app.circleci.com/organization/github/jmaleonard)
+#
+# Gates (AC7): the CDK stack typechecks, security-property tests pass, the
+# template synthesizes asset-free, the committed CloudFormation template stays in
+# sync with the CDK source, and the shell scripts lint clean.
+
+jobs:
+  build-and-test:
+    docker:
+      - image: cimg/node:22.17
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - v1-npm-{{ checksum "package-lock.json" }}
+            - v1-npm-
+      - run:
+          name: Install dependencies
+          command: npm ci
+      - save_cache:
+          key: v1-npm-{{ checksum "package-lock.json" }}
+          paths:
+            - node_modules
+      - run:
+          name: Typecheck (tsc --noEmit)
+          command: npx tsc --noEmit
+      - run:
+          name: Unit tests (jest security assertions)
+          command: npx jest --ci
+      - run:
+          name: Synthesize template
+          command: npx cdk synth --no-staging >/dev/null
+      - run:
+          name: Assert template is asset-free (deployable without cdk bootstrap)
+          command: >
+            python3 -c "import json;
+            d=json.load(open('cdk.out/ai-context-vault.template.json'));
+            types={v['Type'] for v in d['Resources'].values()};
+            assert 'AWS::Lambda::Function' not in types, 'template contains assets';
+            print('asset-free OK:', sorted(types))"
+      - run:
+          name: Verify committed template matches CDK source (no drift)
+          command: |
+            canon() { python3 -c "import json,sys;print(json.dumps(json.load(open(sys.argv[1])),sort_keys=True,indent=2))" "$1"; }
+            if ! diff <(canon cdk.out/ai-context-vault.template.json) \
+                      <(canon cloudformation/vault.template.json); then
+              echo "ERROR: cloudformation/vault.template.json is stale."
+              echo "Run 'npx cdk synth --no-staging' and commit cdk.out/ai-context-vault.template.json."
+              exit 1
+            fi
+            echo "committed template is in sync"
+
+  shell-lint:
+    docker:
+      - image: cimg/base:current
+    steps:
+      - checkout
+      - run:
+          name: Install shellcheck
+          command: sudo apt-get update && sudo apt-get install -y shellcheck
+      - run:
+          name: Syntax check
+          command: |
+            bash -n scripts/bootstrap.sh
+            bash -n scripts/setup-client.sh
+      - run:
+          name: shellcheck
+          command: shellcheck scripts/*.sh
+
+workflows:
+  ci:
+    jobs:
+      - build-and-test
+      - shell-lint
